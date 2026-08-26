@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asset Odyssey - 자본시장 턴제 금융 시뮬레이터</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              stock: '#10B981',    // 에메랄드 그린 (주식)
+              bond: '#8B5CF6',     // 바이올렛 퍼플 (채권)
+              usd: '#F59E0B',      // 앰버 골드 (달러)
+              deposit: '#3B82F6',  // 블루 (예금)
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- 구글 폰트 (Outfit, Noto Sans KR) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Noto Sans KR', 'Outfit', sans-serif;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    /* Tailwind 차단 시 백업 및 모던 미세 애니메이션 */
+    .glass-effect {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .dark .glass-effect {
+      background: rgba(17, 24, 39, 0.7);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .pulse-glow {
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
+      }
+      70% {
+        box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+      }
+    }
+    /* 커스텀 슬라이더 스타일 */
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      cursor: pointer;
+      background: currentColor;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100 min-h-screen flex flex-col transition-colors duration-300">
+
+  <!-- 네비게이션 헤더 -->
+  <header class="sticky top-0 z-30 glass-effect border-b border-gray-200 dark:border-gray-800 transition-colors duration-300">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="p-2 bg-gradient-to-tr from-emerald-500 to-indigo-600 rounded-xl text-white font-extrabold text-lg shadow-md">
+          AO
+        </div>
+        <div>
+          <h1 class="text-lg font-bold bg-gradient-to-r from-emerald-500 to-indigo-600 dark:from-emerald-400 dark:to-indigo-400 bg-clip-text text-transparent">
+            Asset Odyssey
+          </h1>
+          <p class="text-xs text-gray-500 dark:text-gray-400">자본시장 4대 요소 시뮬레이터</p>
+        </div>
+      </div>
+      
+      <div class="flex items-center space-x-4">
+        <!-- 테마 토글 버튼 -->
+        <button id="themeToggle" class="p-2 rounded-xl bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 transition-colors duration-200" aria-label="테마 전환">
+          <!-- 해 (라이트 모드) -->
+          <svg id="sunIcon" class="w-5 h-5 hidden text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707.707M12 8a4 4 0 100 8 4 4 0 000-8z"/>
+          </svg>
+          <!-- 달 (다크 모드) -->
+          <svg id="moonIcon" class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+        </button>
+        <!-- 도움말 / 용어 사전 버튼 -->
+        <button onclick="openGlossaryModal()" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-gray-300 hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800 transition-colors">
+          용어 사전 📖
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 게임 영역 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-4 flex flex-col gap-6">
+
+    <!-- 상단 대시보드 상태 (턴, 자산 총액, 누적 수익률) -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- 턴 진행도 카드 -->
+      <div class="glass-effect rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">시뮬레이션 진행도</span>
+          <span id="turnLabel" class="text-sm font-bold text-indigo-600 dark:text-indigo-400">1 / 10 Turn</span>
+        </div>
+        <div class="w-full bg-gray-200 dark:bg-gray-800 rounded-full h-2.5 overflow-hidden">
+          <div id="turnProgressBar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-500" style="width: 10%"></div>
+        </div>
+        <div class="text-xs text-gray-400 dark:text-gray-500 mt-2 text-right">1턴 = 1분기 가정 (총 2.5개년)</div>
+      </div>
+
+      <!-- 총 자산 평가액 카드 -->
+      <div class="glass-effect rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+        <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">총 자산 평가액</span>
+        <div class="flex items-baseline space-x-1 mt-1">
+          <span id="totalAssetLabel" class="text-2xl font-extrabold tracking-tight">10,000,000</span>
+          <span class="text-sm font-bold text-gray-600 dark:text-gray-300">원</span>
+        </div>
+        <div class="text-xs text-gray-400 dark:text-gray-500 mt-2">현금 잔고: <span id="cashLabel">0</span>원</div>
+      </div>
+
+      <!-- 누적 수익률 카드 -->
+      <div class="glass-effect rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+        <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">누적 수익률</span>
+        <div class="flex items-center space-x-2 mt-1">
+          <span id="profitRateLabel" class="text-2xl font-extrabold tracking-tight text-gray-500">0.00%</span>
+          <span id="profitChangeBadge" class="px-2 py-0.5 text-xs font-semibold rounded-md bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
+            보합
+          </span>
+        </div>
+        <div class="text-xs text-gray-400 dark:text-gray-500 mt-2">초기 자본: 10,000,000원</div>
+      </div>
+    </section>
+
+    <!-- 대시보드 메인 레이아웃 (뉴스 브리핑 & 포트폴리오 리밸런싱) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- 좌측: 뉴스 브리핑 (5 cols) -->
+      <section class="lg:col-span-5 flex flex-col gap-4">
+        <div class="glass-effect rounded-2xl p-6 shadow-sm border-l-4 border-indigo-500">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-1 rounded-md">
+              실시간 경제 속보 📢
+            </span>
+            <span id="newsTimeLabel" class="text-xs text-gray-400 dark:text-gray-500 font-semibold">2026년 1분기</span>
+          </div>
+          <h3 id="newsHeadline" class="text-lg font-bold text-gray-900 dark:text-white leading-snug mb-3">
+            거시경제 헤드라인 로딩 중...
+          </h3>
+          <p id="newsDescription" class="text-sm text-gray-600 dark:text-gray-300 leading-relaxed mb-4">
+            여기에 시나리오 세부 요약 뉴스가 노출됩니다.
+          </p>
+          <div class="border-t border-gray-100 dark:border-gray-800 pt-3 flex justify-between items-center">
+            <span class="text-xs text-gray-400 dark:text-gray-500">이 뉴스는 다음 턴 자산 가격에 즉시 반영됩니다.</span>
+            <button onclick="showScenarioHint()" class="text-xs text-indigo-500 dark:text-indigo-400 hover:underline flex items-center space-x-1 font-semibold">
+              <span>뉴스 힌트 보기 💡</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4대 자산 기초 시세 현황판 -->
+        <div class="glass-effect rounded-2xl p-6 shadow-sm">
+          <h4 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-4 tracking-wider">자산군 기초 평가액 현황</h4>
+          <div class="space-y-3.5">
+            <!-- 주식 -->
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-stock"></span>
+                <span class="text-sm font-semibold">국내 주식</span>
+              </div>
+              <div class="text-right">
+                <div class="text-sm font-bold" id="valStock">2,500,000원</div>
+                <div class="text-[10px] text-gray-400" id="rateStock">평균 수익률: 0%</div>
+              </div>
+            </div>
+            <!-- 채권 -->
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-bond"></span>
+                <span class="text-sm font-semibold">국채 (채권)</span>
+              </div>
+              <div class="text-right">
+                <div class="text-sm font-bold" id="valBond">2,500,000원</div>
+                <div class="text-[10px] text-gray-400" id="rateBond">평균 수익률: 0%</div>
+              </div>
+            </div>
+            <!-- 달러 -->
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-usd"></span>
+                <span class="text-sm font-semibold">달러 (외환)</span>
+              </div>
+              <div class="text-right">
+                <div class="text-sm font-bold" id="valUsd">2,500,000원</div>
+                <div class="text-[10px] text-gray-400" id="rateUsd">평균 수익률: 0%</div>
+              </div>
+            </div>
+            <!-- 예금 -->
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-deposit"></span>
+                <span class="text-sm font-semibold">정기 예금</span>
+              </div>
+              <div class="text-right">
+                <div class="text-sm font-bold" id="valDeposit">2,500,000원</div>
+                <div class="text-[10px] text-gray-400" id="rateDeposit">평균 수익률: 0%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 우측: 포트폴리오 리밸런싱 인터페이스 (7 cols) -->
+      <section class="lg:col-span-7 flex flex-col gap-6">
+        
+        <!-- 자산 비율 구성 카드 -->
+        <div class="glass-effect rounded-2xl p-6 shadow-sm flex flex-col gap-6">
+          <div class="flex justify-between items-center">
+            <div>
+              <h3 class="text-base font-bold">포트폴리오 리밸런싱</h3>
+              <p class="text-xs text-gray-500 dark:text-gray-400">슬라이더를 이용해 각 자산군의 목표 비중을 맞춰주세요.</p>
+            </div>
+            <span id="allocationTotalBadge" class="px-3 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-400">
+              합계 100%
+            </span>
+          </div>
+
+          <!-- 차트 & 슬라이더 영역 -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            
+            <!-- SVG 도넛 차트 (5 cols) -->
+            <div class="md:col-span-5 flex flex-col items-center justify-center">
+              <div class="relative w-44 h-44">
+                <svg id="donutSvg" viewBox="0 0 100 100" class="w-full h-full transform -rotate-90">
+                  <!-- JS에서 각 세그먼트를 동적으로 생성해 추가합니다 -->
+                </svg>
+                <!-- 도넛 중앙 텍스트 -->
+                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span id="donutPercentageText" class="text-2xl font-black font-mono">100%</span>
+                  <span class="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">비중 분배</span>
+                </div>
+              </div>
+              <div class="mt-4 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs font-medium">
+                <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-brand-stock mr-1"></span>주식 <span class="ml-0.5 font-bold" id="legendStock">25%</span></span>
+                <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-brand-bond mr-1"></span>채권 <span class="ml-0.5 font-bold" id="legendBond">25%</span></span>
+                <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-brand-usd mr-1"></span>달러 <span class="ml-0.5 font-bold" id="legendUsd">25%</span></span>
+                <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-brand-deposit mr-1"></span>예금 <span class="ml-0.5 font-bold" id="legendDeposit">25%</span></span>
+              </div>
+            </div>
+
+            <!-- 슬라이더 컨트롤러 (7 cols) -->
+            <div class="md:col-span-7 space-y-4">
+              
+              <!-- 주식 슬라이더 -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs font-semibold">
+                  <span class="text-emerald-500 flex items-center">
+                    <span class="w-2 h-2 rounded-full bg-brand-stock mr-1.5"></span>국내 주식
+                  </span>
+                  <span class="font-mono text-gray-700 dark:text-gray-300" id="labelStock">25%</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                  <button onclick="adjustAllocation('stock', -5)" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-200 dark:bg-gray-800 text-sm font-bold hover:bg-gray-300 dark:hover:bg-gray-700">-</button>
+                  <input type="range" id="sliderStock" min="0" max="100" step="5" value="25" class="flex-1 accent-emerald-500 h-1.5 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                  <button onclick="adjustAllocation('stock', 5)" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-200 dark:bg-gray-800 text-sm font-bold hover:bg-gray-300 dark:hover:bg-gray-700">+</button>
+                </div>
+              </div>
+
+              <!-- 채권 슬라이더 -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs font-semibold">
+                  <span class="text-purple-500 flex items-center">
+                    <span class="w-2 h-2 rounded-full bg-brand-bond mr-1.5"></span>국채 (채권)
+                  </span>
+                  <span class="font-mono text-gray-700 dark:text-gray-300" id="labelBond">25%</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                  <button onclick="adjustAllocation('bond', -5)" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-200 dark:bg-gray-800 text-sm font-bold hover:bg-gray-300 dark:hover:bg-gray-700">-</button>
+                  <input type="range" id="sliderBond" min="0" max="100" step="5" value="25" class="flex-1 accent-purple-500 h-1.5 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                  <button onclick="adjustAllocation('bond', 5)" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-200 dark:bg-gray-800 text-sm font-bold hover:bg-gray-300 dark:hover:bg-gray-700">+</button>
+                </div>
+              </div>
+
+              <!-- 달러 슬라이더 -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs font-semibold">
+                  <span class="text-amber-500 flex items-center">
+                    <span class="w-2 h-2 rounded-full bg-brand-usd mr-1.5"></span>달러 (외환)
+                  </span>
+                  <span class="font-mono text-gray-700 dark:text-gray-300" id="labelUsd">25%</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                  <button onclick="adjustAllocation('usd', -5)" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-200 dark:bg-gray-800 text-sm font-bold hover:bg-gray-300 dark:hover:bg-gray-700">-</button>
+                  <input type="range" id="sliderUsd" min="0" max="100" step="5" value="25" class="flex-1 accent-amber-500 h-1.5 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                  <button onclick="adjustAllocation('usd', 5)" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-200 dark:bg-gray-800 text-sm font-bold hover:bg-gray-300 dark:hover:bg-gray-700">+</button>
+                </div>
+              </div>
+
+              <!-- 예금 슬라이더 -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs font-semibold">
+                  <span class="text-blue-500 flex items-center">
+                    <span class="w-2 h-2 rounded-full bg-brand-deposit mr-1.5"></span>정기 예금
+                  </span>
+                  <span class="font-mono text-gray-700 dark:text-gray-300" id="labelDeposit">25%</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                  <button onclick="adjustAllocation('deposit', -5)" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-200 dark:bg-gray-800 text-sm font-bold hover:bg-gray-300 dark:hover:bg-gray-700">-</button>
+                  <input type="range" id="sliderDeposit" min="0" max="100" step="5" value="25" class="flex-1 accent-blue-500 h-1.5 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                  <button onclick="adjustAllocation('deposit', 5)" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-200 dark:bg-gray-800 text-sm font-bold hover:bg-gray-300 dark:hover:bg-gray-700">+</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- 자산 배분 프리셋 -->
+          <div class="border-t border-gray-100 dark:border-gray-800 pt-4">
+            <span class="text-xs text-gray-400 dark:text-gray-500 font-semibold block mb-2">포트폴리오 프리셋</span>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="applyPreset('equal')" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors">
+                25% 균등 분산
+              </button>
+              <button onclick="applyPreset('aggressive')" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:hover:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 transition-colors">
+                공격형 몰빵 (주식 100)
+              </button>
+              <button onclick="applyPreset('safe')" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/30 dark:hover:bg-amber-950/60 text-amber-600 dark:text-amber-400 transition-colors">
+                안전자산 중심 (달러50/채권30/예금20)
+              </button>
+              <button onclick="applyPreset('conservative')" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/30 dark:hover:bg-blue-950/60 text-blue-600 dark:text-blue-400 transition-colors">
+                안정제일주의 (예금70/채권30)
+              </button>
+            </div>
+          </div>
+
+          <!-- 상태 알림창 & 버튼 -->
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-2">
+            <!-- 비중 안내 메시지 -->
+            <div id="allocationGuide" class="flex items-center space-x-2 text-xs font-semibold">
+              <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <span class="text-gray-600 dark:text-gray-300">자산 배분율의 합이 100%입니다. 준비가 완료되었습니다!</span>
+            </div>
+            
+            <!-- 포트폴리오 제출 버튼 -->
+            <button id="submitTurnBtn" onclick="submitPortfolio()" class="w-full sm:w-auto px-8 py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg hover:shadow-indigo-500/20 transform hover:-translate-y-0.5 active:translate-y-0 transition-all text-sm pulse-glow">
+              포트폴리오 확정 및 턴 종료 ➔
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 푸터 정보 -->
+  <footer class="mt-12 py-6 border-t border-gray-200 dark:border-gray-800 text-center text-xs text-gray-400 dark:text-gray-500">
+    <p>© 2026 Asset Odyssey. 자본시장 교육용 게임. 본 게임의 금융 변동 시뮬레이션은 교육용으로 설계되었으며 실제 투자 조언이 아닙니다.</p>
+  </footer>
+
+  <!-- ==================== 모달창 모음 ==================== -->
+
+  <!-- 1. 턴 결과 & 교육 학습 카드 모달 -->
+  <div id="resultModal" class="fixed inset-0 z-50 overflow-y-auto hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-gray-900 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl transform scale-95 opacity-0 transition-all duration-300" id="resultModalContent">
+      
+      <!-- 헤더 -->
+      <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center sticky top-0 bg-white dark:bg-gray-900 z-10">
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center">
+          <span class="text-2xl mr-2">📊</span>
+          <span id="resultModalTitle">2026년 1분기 정산 결과</span>
+        </h3>
+        <button onclick="closeResultModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xl font-bold">✕</button>
+      </div>
+
+      <!-- 본문 -->
+      <div class="p-6 space-y-6">
+        <!-- 수익률 변화 요약 -->
+        <div class="bg-gray-50 dark:bg-gray-950 p-4 rounded-2xl grid grid-cols-2 gap-4 text-center">
+          <div>
+            <div class="text-xs text-gray-400 dark:text-gray-500 mb-1 font-semibold">이번 분기 손익</div>
+            <div class="text-lg font-bold" id="turnProfitValue">+0원</div>
+          </div>
+          <div>
+            <div class="text-xs text-gray-400 dark:text-gray-500 mb-1 font-semibold">분기 수익률</div>
+            <div class="text-lg font-bold" id="turnProfitRate">+0.00%</div>
+          </div>
+        </div>
+
+        <!-- 각 자산별 실제 성적표 -->
+        <div>
+          <h4 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">개별 자산 가격 변동 결과</h4>
+          <div class="space-y-3" id="assetChangeContainer">
+            <!-- 동적으로 생성 -->
+          </div>
+        </div>
+
+        <!-- 왜 올랐을까요? (교육 학습 카드) -->
+        <div class="bg-indigo-50/50 dark:bg-indigo-950/20 rounded-2xl p-5 border border-indigo-100/50 dark:border-indigo-900/30">
+          <div class="flex items-center space-x-2 text-indigo-700 dark:text-indigo-400 font-bold mb-3 text-sm">
+            <span class="text-base">💡</span>
+            <span>왜 이 자산이 올랐을까요? (자본시장 핵심 학습 카드)</span>
+          </div>
+          <div id="educationContent" class="text-sm leading-relaxed text-gray-600 dark:text-gray-300 space-y-2">
+            <!-- 교육 해설 기재 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 푸터 버튼 -->
+      <div class="px-6 py-4 border-t border-gray-100 dark:border-gray-800 flex justify-end">
+        <button onclick="closeResultModal()" class="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg transition-colors text-sm">
+          이해했습니다, 다음 턴 진행 ➔
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- 2. 용어 설명 사전 모달 -->
+  <div id="glossaryModal" class="fixed inset-0 z-50 overflow-y-auto hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-gray-900 rounded-3xl max-w-xl w-full max-h-[85vh] overflow-y-auto shadow-2xl p-6">
+      <div class="flex justify-between items-center mb-4 border-b border-gray-100 dark:border-gray-800 pb-3">
+        <h3 class="text-lg font-bold text-gray-950 dark:text-white flex items-center">
+          <span class="mr-2">📖</span> 자본시장 핵심 금융 용어 사전
+        </h3>
+        <button onclick="closeGlossaryModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 font-bold text-xl">✕</button>
+      </div>
+
+      <div class="space-y-4 text-sm leading-relaxed text-gray-600 dark:text-gray-300" id="glossaryContent">
+        <div>
+          <h4 class="font-bold text-emerald-500 text-base mb-1">국내 주식 (Stocks)</h4>
+          <p>기업의 소유 지분을 나타내는 유가증권입니다. 경제가 성장하고 기업 실적이 우수해지거나, 시장의 유동성(자금)이 풍부해질 때(금리 인하 등) 상승하는 경향이 있습니다. 하이 리스크-하이 리턴 자산입니다.</p>
+        </div>
+        <hr class="border-gray-100 dark:border-gray-800">
+        <div>
+          <h4 class="font-bold text-purple-500 text-base mb-1">국채 / 채권 (Government Bonds)</h4>
+          <p>국가나 기업이 자금을 조달하기 위해 발행한 채무 증서입니다. <strong>가장 중요한 점은 채권 가격과 금리는 '반비례' 관계라는 것입니다.</strong> 시중 금리가 올라가면, 이미 예전에 발행된 낮은 이율의 채권은 인기가 없어져 가격이 하락합니다. 반대로 금리가 내려가면 채권 가격은 상승합니다.</p>
+        </div>
+        <hr class="border-gray-100 dark:border-gray-800">
+        <div>
+          <h4 class="font-bold text-amber-500 text-base mb-1">달러 / 외환 (USD / Forex)</h4>
+          <p>대표적인 글로벌 <strong>안전 자산</strong>입니다. 세계 금융 위기가 닥치거나 거시경제 불확실성이 증대될 때(리스크 오프), 전 세계 투자자들은 위험한 주식을 팔고 기축통화인 달러로 도망칩니다. 이 때문에 환율이 급격히 상승(원화 약세, 달러 강세)합니다.</p>
+        </div>
+        <hr class="border-gray-100 dark:border-gray-800">
+        <div>
+          <h4 class="font-bold text-blue-500 text-base mb-1">정기 예금 (Term Deposits)</h4>
+          <p>은행에 일정 기간 돈을 맡기고 정해진 이자를 받는 안전 자산입니다. 원금이 보장되지만 인플레이션(물가 상승) 방어가 어렵습니다. 기준금리가 인상되면 예금 이율도 함께 올라가 안정적인 고수익을 보장해 줍니다.</p>
+        </div>
+        <hr class="border-gray-100 dark:border-gray-800">
+        <div>
+          <h4 class="font-bold text-indigo-500 text-base mb-1">기준금리 (Base Rate)</h4>
+          <p>중앙은행(한국은행 등)이 정책적으로 결정하는 기준이 되는 금리입니다. 물가가 폭등할 때 물가를 잡기 위해 금리를 인상(긴축)하며, 반대로 경제가 나빠지면 경기를 살리기 위해 금리를 인하(완화)합니다. 금리는 모든 자산 가격의 중력 역할을 합니다.</p>
+        </div>
+      </div>
+      
+      <div class="mt-6 flex justify-end">
+        <button onclick="closeGlossaryModal()" class="px-5 py-2.5 bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 rounded-xl text-xs font-bold transition-colors">
+          확인
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 3. 최종 보고서 & 종합 리포트 모달 (10턴 완료 후) -->
+  <div id="finalReportModal" class="fixed inset-0 z-50 overflow-y-auto hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-gray-900 rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl p-6 md:p-8 transform scale-95 opacity-0 transition-all duration-300" id="finalReportModalContent">
+      
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 bg-gradient-to-tr from-amber-400 to-rose-500 rounded-3xl flex items-center justify-center text-3xl mx-auto shadow-lg mb-3">
+          🏆
+        </div>
+        <h2 class="text-2xl font-black text-gray-950 dark:text-white">Asset Odyssey 최종 투자 성적표</h2>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">당신은 10개 분기 동안 격변하는 글로벌 경제를 어떻게 이겨냈을까요?</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <!-- 최종 자산 -->
+        <div class="bg-gray-50 dark:bg-gray-950 p-4 rounded-2xl text-center border border-gray-100 dark:border-gray-800">
+          <div class="text-[10px] text-gray-400 dark:text-gray-500 font-bold uppercase tracking-wider mb-1">최종 자산 평가액</div>
+          <div class="text-xl font-extrabold" id="finalAssetVal">10,000,000원</div>
+        </div>
+        <!-- 최종 수익률 -->
+        <div class="bg-gray-50 dark:bg-gray-950 p-4 rounded-2xl text-center border border-gray-100 dark:border-gray-800">
+          <div class="text-[10px] text-gray-400 dark:text-gray-500 font-bold uppercase tracking-wider mb-1">누적 종합 수익률</div>
+          <div class="text-xl font-extrabold text-emerald-500" id="finalProfitRate">0.00%</div>
+        </div>
+        <!-- 이해도 등급 -->
+        <div class="bg-gray-50 dark:bg-gray-950 p-4 rounded-2xl text-center border border-gray-100 dark:border-gray-800">
+          <div class="text-[10px] text-gray-400 dark:text-gray-500 font-bold uppercase tracking-wider mb-1">자본시장 이해도 등급</div>
+          <div class="text-xl font-black text-indigo-500" id="finalGrade">A 등급</div>
+        </div>
+      </div>
+
+      <!-- 리포트 상세 분석 (투자 성향 분석 및 분석 피드백) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <!-- 투자 성향 및 코멘트 -->
+        <div class="bg-indigo-50/30 dark:bg-indigo-950/10 p-5 rounded-2xl border border-indigo-100/50 dark:border-indigo-900/30 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center space-x-2 text-indigo-700 dark:text-indigo-400 font-bold mb-2 text-sm">
+              <span>👤</span>
+              <span>당신의 투자 성향은?</span>
+            </div>
+            <h4 class="text-lg font-black text-indigo-600 dark:text-indigo-400 mb-2" id="investorTypeTitle">
+              중립적 균형주의자
+            </h4>
+            <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed" id="investorTypeDesc">
+              분석 중...
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-indigo-100/30 dark:border-indigo-900/30 text-[11px] text-gray-400">
+            * 성향은 10개 분기 자산 포트폴리오의 평균 비중 분포를 기준으로 판별합니다.
+          </div>
+        </div>
+
+        <!-- 꺾은선 자산 그래프 (Canvas 기반) -->
+        <div class="bg-gray-50 dark:bg-gray-950 p-4 rounded-2xl border border-gray-100 dark:border-gray-800 flex flex-col items-center">
+          <div class="w-full flex justify-between items-center mb-2">
+            <span class="text-xs font-bold text-gray-500">포트폴리오 자산 성장 추이</span>
+            <span class="text-[10px] text-gray-400">(단위: 만원)</span>
+          </div>
+          <div class="w-full h-36 bg-white dark:bg-gray-900 rounded-xl border border-gray-200/50 dark:border-gray-800 p-2 flex items-center justify-center">
+            <canvas id="growthChartCanvas" width="320" height="130" class="w-full h-full"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 리포트 텍스트 복사 / 다운로드 영역 -->
+      <div class="bg-gray-50 dark:bg-gray-950 p-4 rounded-2xl border border-gray-100 dark:border-gray-800 mb-6">
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-xs font-bold text-gray-500">수업 제출 및 학습 요약 공유용 텍스트 리포트</span>
+          <div class="flex space-x-2">
+            <button onclick="copyReportText()" class="text-xs px-2.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950 dark:hover:bg-indigo-900 text-indigo-600 dark:text-indigo-400 font-bold transition-colors">
+              복사하기 📋
+            </button>
+            <button onclick="downloadReportText()" class="text-xs px-2.5 py-1 rounded bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold transition-colors">
+              다운로드 💾
+            </button>
+          </div>
+        </div>
+        <textarea id="reportTextarea" readonly class="w-full h-24 text-xs font-mono bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 rounded-xl p-3 resize-none focus:outline-none text-gray-500 dark:text-gray-400">
+        여기에 리포트 텍스트 요약이 생성됩니다.
+        </textarea>
+      </div>
+
+      <!-- 푸터 액션 -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button onclick="restartGame()" class="flex-1 px-6 py-3.5 bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 font-bold rounded-xl text-sm transition-colors text-center">
+          시뮬레이션 처음부터 다시 하기 🔄
+        </button>
+        <button onclick="closeFinalReportModal()" class="flex-1 px-6 py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm shadow-lg hover:shadow-indigo-500/20 transition-all text-center">
+          결과 닫고 대시보드 살펴보기
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 용어 힌트 툴팁/작은 팝업 -->
+  <div id="scenarioHintModal" class="fixed inset-0 z-50 overflow-y-auto hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-gray-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-3">
+        <h4 class="font-bold text-gray-950 dark:text-white flex items-center">
+          <span class="mr-2">💡</span> 이번 턴 힌트 사전
+        </h4>
+        <button onclick="closeScenarioHint()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 font-bold">✕</button>
+      </div>
+      <p id="scenarioHintText" class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed mb-4">
+        이번 턴의 뉴스 경제 원리에 대한 해설 힌트가 들어옵니다.
+      </p>
+      <div class="flex justify-end">
+        <button onclick="closeScenarioHint()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition-colors">
+          알겠습니다
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 자바스크립트 로직 ==================== -->
+  <script>
+    // --- 게임 초기 데이터 및 거시경제 시나리오 정의 ---
+    const INITIAL_MONEY = 10000000;
+    
+    // 시나리오 데이터 정의 (10턴)
+    const scenarios = [
+      {
+        turn: 1,
+        time: "2026년 1분기",
+        headline: "시장 경제의 새로운 시작: 완만한 경기 회복 전망",
+        description: "거시경제 연구원들은 올해 안정적인 금리와 완만한 인플레이션 속에서 기업들의 실적이 소폭 개선될 것으로 보고 있습니다. 초보 투자자들은 다양한 자산군의 비중을 어떻게 설정해야 할지 자산 배분의 첫걸음을 떼는 시기입니다.",
+        hint: "경기가 완만하게 회복되면 주식이 소폭 유리하지만, 전반적인 경제 지표가 안정적이므로 분산 투자의 효과를 실험해보기 좋습니다.",
+        yields: { stock: 3.0, bond: 1.5, usd: -0.5, deposit: 0.5 }, // % 단위 변동률
+        why: {
+          stock: "경기가 점진적으로 회복되면서 기업의 실적 향상 기대감으로 주식 시장이 3% 소폭 상승했습니다.",
+          bond: "금리와 물가가 안정 상태에 있어 국채 가격 역시 1.5%의 견조한 이율 및 평가 이익을 기록했습니다.",
+          usd: "경기가 좋아지면서 안전자산인 달러에 대한 선호도가 다소 하락하여 환율이 0.5% 미세 조정되었습니다.",
+          deposit: "기준금리가 안정적이어서 정기예금은 분기 기본 금리 수준(0.5%)의 확정 수익을 냈습니다."
+        }
+      },
+      {
+        turn: 2,
+        time: "2026년 2분기",
+        headline: "한국은행, 기준금리 0.5%p 기습 인상 단행... 인플레이션 차단 목적",
+        description: "소비자 물가가 목표 수준을 크게 상회하자, 한국은행 금융통화위원회가 시장의 예상을 깨고 기준금리를 0.5%p 기습 인상했습니다. 시중 유동성을 억제하겠다는 강력한 신호입니다.",
+        hint: "금리가 오르면 자본의 조달 비용이 증가하여 주식에 악재가 되고, '채권 가격은 금리와 반비례' 하므로 채권 가치가 떨어집니다. 반면 예금 이율은 늘어납니다.",
+        yields: { stock: -7.0, bond: -5.0, usd: -3.0, deposit: 1.0 },
+        why: {
+          stock: "기준금리 인상으로 기업의 대출 금리가 올라 비용 부담이 커지고 기업가치 할인율이 상승하여 주식 시장이 7% 하락했습니다.",
+          bond: "<strong>채권 가격은 금리와 반비례합니다!</strong> 기준금리가 급등함에 따라 기존에 낮은 이율로 발행된 국채 가격이 5% 폭락했습니다.",
+          usd: "한국의 금리가 오르면서 원화 가치가 강세를 보였고, 그 결과 달러 환율이 3% 하락(원화 가치 상승)했습니다.",
+          deposit: "기준금리 인상분이 은행 예금 금리에 반영되어, 예금 자산은 분기 이율 1.0%로 상승한 이자 수익을 거두었습니다."
+        }
+      },
+      {
+        turn: 3,
+        time: "2026년 3분기",
+        headline: "글로벌 AI 및 반도체 수요 대폭발! 테크 대기업 분기 사상 최대 실적",
+        description: "인공지능(AI) 데이터센터 수요 급증과 차세대 메모리 수출 호조로 국내 주요 IT 및 반도체 대기업들의 영업이익이 사상 최대치를 기록했습니다. 코스피 테크 기업들을 중심으로 강력한 매수세가 유입되고 있습니다.",
+        hint: "특정 산업군이 이끄는 강력한 경제 호황은 주식 가격을 큰 폭으로 상승시킵니다. 또한 수출 기업들이 대규모 외화를 벌어들이면 원화 가치가 강해지므로 달러 환율은 하락합니다.",
+        yields: { stock: 12.0, bond: 0.5, usd: -2.0, deposit: 0.5 },
+        why: {
+          stock: "AI 및 반도체 수출 대박으로 인한 국내 대표 기업들의 실적 호조가 증시 전체를 견인하며 주식이 12% 폭등했습니다.",
+          bond: "주식 시장으로 자금이 쏠렸으나 국채 금리는 비교적 안정적으로 보합세를 유지하여 채권 가치는 0.5% 소폭 상승에 그쳤습니다.",
+          usd: "반도체 수출 흑자로 막대한 달러 외화가 국내로 들어오자, 달러 공급량이 늘어나면서 환율이 2% 하락(원화 강세)했습니다.",
+          deposit: "예금 금리는 기준금리에 맞춰 연 2.0% 수준(분기 0.5%)의 안정적인 고정 수익을 유지했습니다."
+        }
+      },
+      {
+        turn: 4,
+        time: "2026년 4분기",
+        headline: "지정학적 리스크 심화로 원자재 가격 급등... 공급망 대란에 인플레이션 급습",
+        description: "주요 산유국 밀집 지역의 지정학적 갈등으로 국제 유가가 배럴당 120달러를 돌파하고 공급망이 마비되었습니다. 원자재 비용이 뛰면서 전 세계 시장에 인플레이션 압박이 다시 찾아왔습니다.",
+        hint: "원가 상승형 인플레이션은 기업의 마진을 줄여 주식을 떨어뜨리고, 인플레이션을 잡기 위해 금리가 추가로 오를 것이라는 공포에 채권도 떨어집니다. 하지만 이럴 때 안전자산인 달러 가치는 상승합니다.",
+        yields: { stock: -8.0, bond: -4.0, usd: 6.0, deposit: 0.6 },
+        why: {
+          stock: "에너지 가격 폭등에 따른 제조 원가 급상승으로 기업 영업이익이 크게 훼손되어 주식 시장은 8% 하락했습니다.",
+          bond: "인플레이션 압력으로 시중 금리(채권 금리)가 튀어 오르면서 기존 국채의 가치(가격)는 4% 하락했습니다.",
+          usd: "<strong>대표적인 글로벌 안전자산인 달러화 선호(Risk-Off)</strong>가 폭증하면서 환율이 6% 급등했습니다.",
+          deposit: "인플레이션 위기 속에서도 예금은 변함없이 안전하게 분기 0.6%의 이자 수익을 보장해주었습니다."
+        }
+      },
+      {
+        turn: 5,
+        time: "2027년 1분기",
+        headline: "미국 대형 투자은행 깜짝 파산 위기설... 글로벌 금융시장 리스크 오프",
+        description: "미국의 초대형 투자은행 중 한 곳이 고금리 장기화에 따른 자산 부실화로 유동성 위기에 빠졌다는 소식이 보도되었습니다. 전 세계 금융 시장의 신용 경색이 번지며 투자 심리가 급격히 냉각되었습니다.",
+        hint: "글로벌 금융 시장에 신용 불안 위기가 닥치면 주식은 급락합니다. 전 세계 투자자들은 위험 자산을 매도하고, 대표적인 기축 통화인 달러와 최고 안전 자산인 국채로 피신합니다.",
+        yields: { stock: -10.0, bond: 3.0, usd: 8.0, deposit: 0.5 },
+        why: {
+          stock: "전형적인 리스크 오프 패닉 셀링이 발생하여 신용 위험이 큰 주식 자산이 10% 급락했습니다.",
+          bond: "주식과 달리 정부가 보증하는 국채는 '안전한 대피처'로 부각되며 매수세가 몰려 가격이 3% 상승했습니다.",
+          usd: "글로벌 달러 유동성 부족 및 대피 심리로 <strong>달러 가치가 8% 폭등(환율 급등)</strong>하는 초강세를 나타냈습니다.",
+          deposit: "금융 시스템 불안 우려 속에서도 제1금융권의 정기예금은 원금 보장을 유지하며 0.5%의 정상적인 이자를 적립했습니다."
+        }
+      },
+      {
+        turn: 6,
+        time: "2027년 2분기",
+        headline: "한국은행, 경기 침체 차단 위해 기준금리 0.75%p '빅컷' 단행",
+        description: "지정학적 위기와 신용 경색의 여파로 국내 실물 경기가 위축되자, 한국은행이 긴급 금융통화위원회를 열고 기준금리를 한 번에 0.75%p 내리는 파격적인 '빅컷' 금리 인하를 전격 단행했습니다.",
+        hint: "금리가 큰 폭으로 인하되면 시중에 유동성이 급속히 공급됩니다. 금리가 내려가면 이미 고금리로 발행되었던 기존 채권의 가치는 폭등하고, 주식 시장도 유동성의 힘으로 반등합니다. 단, 예금 금리는 크게 낮아집니다.",
+        yields: { stock: 8.0, bond: 7.0, usd: 4.0, deposit: 0.2 },
+        why: {
+          stock: "정부의 적극적인 돈 풀기(유동성 완화) 정책과 기업의 이자 비용 경감 기대감에 힘입어 주식 시장이 8% 반등했습니다.",
+          bond: "<strong>금리 하락은 채권 가격 폭등의 불씨입니다!</strong> 금리가 0.75%p나 주저앉으면서, 기존 발행 고금리 채권의 희소가치가 뛰어 채권 가치가 7% 폭등했습니다.",
+          usd: "한국 금리가 크게 낮아짐에 따라 국내 원화 가치가 떨어지고 환율이 4% 상승(달러 가치 상대적 상승)했습니다.",
+          deposit: "예금 금리는 기준금리 빅컷의 직접적 영향을 받아 이번 분기 이율이 0.2% 수준으로 쪼그라들었습니다."
+        }
+      },
+      {
+        turn: 7,
+        time: "2027년 3분기",
+        headline: "미국 연준, 고금리 장기화 선언... 한-미 금리 역전 현상 지속",
+        description: "미국 연방준비제도(Fed)가 고물가 고착화를 경고하며 기준금리를 현 상태에서 상당 기간 유지하겠다고 발표했습니다. 이로 인해 한국과의 기준금리 격차가 역대 최대 수준으로 지속되고 있습니다.",
+        hint: "한-미 금리 격차가 벌어지면 국내 금융 시장에서 상대적으로 더 높은 금리를 주는 달러(미국)로 외화 자금이 빠져나갑니다. 이에 따라 주식과 채권은 부진하고 달러 가치(환율)가 뛰어오르게 됩니다.",
+        yields: { stock: -4.0, bond: -2.0, usd: 7.0, deposit: 0.5 },
+        why: {
+          stock: "미국 금리가 고공행진함에 따라 국내 자본 시장에서 외국인 투자자들이 자금을 회수하면서 코스피가 4% 하락했습니다.",
+          bond: "글로벌 금리 상승 및 유지 압박이 국내 채권 금리도 밀어 올림으로써 국채 가격은 2% 소폭 하락했습니다.",
+          usd: "한-미 금리차가 크게 역전된 상태가 길어지자, 자본이 고금리 달러 자산으로 이동하며 달러 환율이 7% 급등했습니다.",
+          deposit: "국내 예금은 변동성이 없는 상태에서 분기 0.5%의 기본적인 약정 이자를 차곡차곡 쌓았습니다."
+        }
+      },
+      {
+        turn: 8,
+        time: "2027년 4분기",
+        headline: "대한민국 수출 호조 지속: K-산업 휩쓸며 무역수지 15개월 연속 흑자",
+        description: "K-배터리, 친환경 모빌리티, 조선 등 첨단 제조업 분야에서 수출 호조세가 이어지고 있습니다. 대한민국 무역 수지가 15개월 연속 큰 폭의 흑자를 기록하여 국내 달러 보유고가 탄탄해졌습니다.",
+        hint: "무역 수지 흑자는 국내에 대량의 달러 유입을 야기합니다. 달러가 시장에 넘쳐나면 달러 가치(환율)는 급락하고 국내 원화는 강세를 보입니다. 우수한 수출 실적은 국내 주가에도 아주 긍정적입니다.",
+        yields: { stock: 9.0, bond: 1.0, usd: -6.0, deposit: 0.5 },
+        why: {
+          stock: "수출 호황으로 주력 대기업들의 영업이익 전망치가 일제히 상향 조정되면서 주식 자산이 9% 상승했습니다.",
+          bond: "한국 경제 기초여건(펀더멘털) 강화로 국채의 안전성이 재확인되며 채권 가치는 1.0% 소폭 상승하였습니다.",
+          usd: "<strong>수출로 벌어들인 엄청난 달러가 시장에 매물로 공급되면서</strong> 원화 대비 달러 환율이 6% 급락했습니다.",
+          deposit: "예금은 경기 변동과 무관하게 계약된 수준의 약정 금리(분기 0.5%) 수익률을 정상적으로 확보했습니다."
+        }
+      },
+      {
+        turn: 9,
+        time: "2028년 1분기",
+        headline: "신흥국 국가 부도(디폴트) 위기 발생... 글로벌 유동성 급속 회수",
+        description: "유럽 배후 및 남미의 일부 취약 신흥국들이 외환보유고 고갈로 지불유예(모라토리엄)를 검토하기 시작했다는 뉴스가 전해졌습니다. 안전자산 선호 심리가 전 세계 자본시장을 얼어붙게 만들고 있습니다.",
+        hint: "글로벌 신흥국 시장에서 위기가 감지되면 외국인 자본은 신흥국 자산인 국내 주식을 우선적으로 처분합니다. 위험을 피하기 위해 초안전자산인 기축통화 달러 환율은 강하게 급등합니다.",
+        yields: { stock: -6.0, bond: -1.0, usd: 5.0, deposit: 0.5 },
+        why: {
+          stock: "신흥국 리스크 전이 공포로 외국인 자금이 대거 매도세로 돌아서며 주식 시장이 6% 하락했습니다.",
+          bond: "안전자산 유입 요인이 있지만 시중의 자금 회수 분위기로 채권 유동성도 타격을 받으며 1.0% 미세 하락했습니다.",
+          usd: "글로벌 금융 시장의 공포 국면에서 기축 통화인 <strong>달러의 몸값이 크게 뛰어오르며 환율이 5% 급등</strong>했습니다.",
+          deposit: "외부의 유동성 위기 속에서도 정기 예금은 연 2%대(분기 0.5%)의 확정 이자를 고수하며 든든한 방어막이 되었습니다."
+        }
+      },
+      {
+        turn: 10,
+        time: "2028년 2분기",
+        headline: "글로벌 인플레이션 종식 및 주요국 연착륙 성공... 시장의 안정적 반등",
+        description: "드디어 고질적인 글로벌 고물가 현상이 잦아들고 원자재 공급망이 안정화되었습니다. 주요국 정부는 추가 금리 조정 없이 안정 기조에 돌입했으며, 세계 경제가 연착륙(Soft Landing)에 성공했다는 안도감이 퍼지고 있습니다.",
+        hint: "불확실성이 모두 해소되고 경제가 안정기에 돌입하는 '연착륙' 국면은 주식과 채권 시장에 긍정적인 신호입니다. 투자 심리가 되살아나면서 안전자산인 달러 환율은 소폭 하락 안정화됩니다.",
+        yields: { stock: 4.0, bond: 2.0, usd: -2.0, deposit: 0.5 },
+        why: {
+          stock: "시장 불확실성(금리 정책 리스크) 해소와 함께 경기 정상화 기대로 투자자들의 저가 매수세가 들어오며 주식이 4% 올랐습니다.",
+          bond: "금리가 안정된 연착륙 국면에서 신뢰성이 회복된 국채 가치가 2% 완만히 회복 상승했습니다.",
+          usd: "글로벌 시장의 공포와 긴장이 가라앉으면서 달러에 대한 대피 수요가 줄어 환율이 2% 하락(안정화)했습니다.",
+          deposit: "예금은 마지막 분기에도 변함없이 0.5%의 평화로운 약정 고정 이자를 채워주었습니다."
+        }
+      }
+    ];
+
+    // --- 게임 상태 변수 ---
+    let currentTurn = 1;
+    let cash = 0; // 투자 안 하고 남은 현금 (보통 0이지만 안전을 위해 추적)
+    let assetValues = {
+      stock: 2500000,
+      bond: 2500000,
+      usd: 2500000,
+      deposit: 2500000
+    };
+    let currentAllocations = {
+      stock: 25,
+      bond: 25,
+      usd: 25,
+      deposit: 25
+    };
+    
+    // 개별 자산의 순수 시세 변동률(인덱스) 추적용 (리밸런싱에 의한 왜곡 방지)
+    let assetPrices = {
+      stock: 100,
+      bond: 100,
+      usd: 100,
+      deposit: 100
+    };
+    
+    // 최종 등급 산출 및 보고서용 히스토리 기록
+    let history = [
+      {
+        turn: 0,
+        totalAsset: INITIAL_MONEY,
+        assets: { stock: 2500000, bond: 2500000, usd: 2500000, deposit: 2500000 },
+        allocations: { stock: 25, bond: 25, usd: 25, deposit: 25 }
+      }
+    ];
+
+    // 누적 평가 손익 합계를 위한 변수
+    let assetYieldsSums = { stock: 0, bond: 0, usd: 0, deposit: 0 };
+    let yieldCounts = 0;
+
+    // --- 초기 셋업 및 이벤트 리스너 ---
+    document.addEventListener("DOMContentLoaded", () => {
+      // 테마 설정 복원 또는 기본 다크
+      if (localStorage.theme === 'light' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: light)').matches)) {
+        document.documentElement.classList.remove('dark');
+        document.getElementById('sunIcon').classList.add('hidden');
+        document.getElementById('moonIcon').classList.remove('hidden');
+      } else {
+        document.documentElement.classList.add('dark');
+        document.getElementById('sunIcon').classList.remove('hidden');
+        document.getElementById('moonIcon').classList.add('hidden');
+      }
+
+      // 테마 토글 클릭 리스너
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        if (document.documentElement.classList.contains('dark')) {
+          document.documentElement.classList.remove('dark');
+          localStorage.theme = 'light';
+          document.getElementById('sunIcon').classList.add('hidden');
+          document.getElementById('moonIcon').classList.remove('hidden');
+        } else {
+          document.documentElement.classList.add('dark');
+          localStorage.theme = 'dark';
+          document.getElementById('sunIcon').classList.remove('hidden');
+          document.getElementById('moonIcon').classList.add('hidden');
+        }
+      });
+
+      // 슬라이더 입력 리스너 셋업
+      setupSliders();
+      
+      // 게임 첫 턴 화면 로드
+      updateDashboardUI();
+      drawDonutChart();
+    });
+
+    // 슬라이더 요소 가져오기 및 이벤트 바인딩
+    function setupSliders() {
+      const assets = ['stock', 'bond', 'usd', 'deposit'];
+      assets.forEach(asset => {
+        const slider = document.getElementById(`slider${capitalize(asset)}`);
+        
+        // 슬라이더 값 변경 시 실시간 처리
+        slider.addEventListener('input', (e) => {
+          let newValue = parseInt(e.target.value);
+          currentAllocations[asset] = newValue;
+          
+          // 실시간 라벨 업데이트
+          document.getElementById(`label${capitalize(asset)}`).innerText = `${newValue}%`;
+          document.getElementById(`legend${capitalize(asset)}`).innerText = `${newValue}%`;
+          
+          validateAllocations();
+          drawDonutChart();
+        });
+      });
+    }
+
+    // 자산 배분 비중 합계 검증 및 가이드 문구 변경
+    function validateAllocations() {
+      const total = currentAllocations.stock + currentAllocations.bond + currentAllocations.usd + currentAllocations.deposit;
+      const guide = document.getElementById('allocationGuide');
+      const submitBtn = document.getElementById('submitTurnBtn');
+      const totalBadge = document.getElementById('allocationTotalBadge');
+      const centerText = document.getElementById('donutPercentageText');
+
+      // 도넛 센터 텍스트 갱신
+      centerText.innerText = `${total}%`;
+
+      if (total === 100) {
+        guide.innerHTML = `
+          <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span class="text-emerald-600 dark:text-emerald-400 font-bold">비중 합계가 정확히 100%입니다. 다음 턴으로 진행할 수 있습니다.</span>
+        `;
+        totalBadge.className = "px-3 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-400";
+        totalBadge.innerText = "합계 100%";
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        submitBtn.classList.add('pulse-glow');
+      } else {
+        const diff = 100 - total;
+        const diffText = diff > 0 ? `${diff}% 부족` : `${Math.abs(diff)}% 초과`;
+        
+        guide.innerHTML = `
+          <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+          <span class="text-rose-600 dark:text-rose-400 font-bold">비중의 합이 100%여야 합니다. (${diffText})</span>
+        `;
+        totalBadge.className = "px-3 py-1 text-xs font-bold rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-400 animate-bounce";
+        totalBadge.innerText = `${total}%`;
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        submitBtn.classList.remove('pulse-glow');
+      }
+    }
+
+    // 자산 값 수동 조정 버튼 (+, -)
+    function adjustAllocation(asset, delta) {
+      const slider = document.getElementById(`slider${capitalize(asset)}`);
+      let val = parseInt(slider.value);
+      val = Math.max(0, Math.min(100, val + delta));
+      slider.value = val;
+      
+      currentAllocations[asset] = val;
+      document.getElementById(`label${capitalize(asset)}`).innerText = `${val}%`;
+      document.getElementById(`legend${capitalize(asset)}`).innerText = `${val}%`;
+
+      validateAllocations();
+      drawDonutChart();
+    }
+
+    // 프리셋 비중 자동 할당
+    function applyPreset(presetType) {
+      if (presetType === 'equal') {
+        currentAllocations = { stock: 25, bond: 25, usd: 25, deposit: 25 };
+      } else if (presetType === 'aggressive') {
+        currentAllocations = { stock: 100, bond: 0, usd: 0, deposit: 0 };
+      } else if (presetType === 'safe') {
+        currentAllocations = { stock: 0, bond: 30, usd: 50, deposit: 20 };
+      } else if (presetType === 'conservative') {
+        currentAllocations = { stock: 0, bond: 30, usd: 0, deposit: 70 };
+      }
+
+      // UI 및 슬라이더 동기화
+      const assets = ['stock', 'bond', 'usd', 'deposit'];
+      assets.forEach(asset => {
+        const slider = document.getElementById(`slider${capitalize(asset)}`);
+        slider.value = currentAllocations[asset];
+        document.getElementById(`label${capitalize(asset)}`).innerText = `${currentAllocations[asset]}%`;
+        document.getElementById(`legend${capitalize(asset)}`).innerText = `${currentAllocations[asset]}%`;
+      });
+
+      validateAllocations();
+      drawDonutChart();
+    }
+
+    // --- 대시보드 UI 업데이트 ---
+    function updateDashboardUI() {
+      // 턴 정보
+      document.getElementById('turnLabel').innerText = `${currentTurn} / 10 Turn`;
+      document.getElementById('turnProgressBar').style.width = `${currentTurn * 10}%`;
+
+      // 자산 정보들
+      const totalAsset = Object.values(assetValues).reduce((a, b) => a + b, 0) + cash;
+      document.getElementById('totalAssetLabel').innerText = formatKRW(totalAsset);
+      document.getElementById('cashLabel').innerText = formatKRW(cash);
+
+      // 수익률 계산
+      const profitRate = ((totalAsset - INITIAL_MONEY) / INITIAL_MONEY) * 100;
+      const profitRateLabel = document.getElementById('profitRateLabel');
+      const badge = document.getElementById('profitChangeBadge');
+
+      profitRateLabel.innerText = `${profitRate >= 0 ? '+' : ''}${profitRate.toFixed(2)}%`;
+      
+      if (profitRate > 0) {
+        profitRateLabel.className = "text-2xl font-extrabold tracking-tight text-emerald-500";
+        badge.className = "px-2 py-0.5 text-xs font-semibold rounded-md bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400";
+        badge.innerText = "수익 ▲";
+      } else if (profitRate < 0) {
+        profitRateLabel.className = "text-2xl font-extrabold tracking-tight text-rose-500";
+        badge.className = "px-2 py-0.5 text-xs font-semibold rounded-md bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400";
+        badge.innerText = "손실 ▼";
+      } else {
+        profitRateLabel.className = "text-2xl font-extrabold tracking-tight text-gray-500 dark:text-gray-400";
+        badge.className = "px-2 py-0.5 text-xs font-semibold rounded-md bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300";
+        badge.innerText = "보합";
+      }
+
+      // 우측 자산군 시세 현황판 업데이트
+      const assets = ['stock', 'bond', 'usd', 'deposit'];
+      assets.forEach(asset => {
+        document.getElementById(`val${capitalize(asset)}`).innerText = `${formatKRW(assetValues[asset])}원`;
+        
+        // 해당 자산군의 순수 시장 누적 수익률 표시 (비중 리밸런싱과 무관한 지표)
+        const assetProfit = assetPrices[asset] - 100;
+        
+        const rateEl = document.getElementById(`rate${capitalize(asset)}`);
+        rateEl.innerText = `시장 누적수익률: ${assetProfit >= 0 ? '+' : ''}${assetProfit.toFixed(1)}%`;
+        if (assetProfit > 0) {
+          rateEl.className = "text-[10px] text-emerald-500 font-semibold";
+        } else if (assetProfit < 0) {
+          rateEl.className = "text-[10px] text-rose-500 font-semibold";
+        } else {
+          rateEl.className = "text-[10px] text-gray-400";
+        }
+      });
+
+      // 뉴스 정보
+      if (currentTurn <= 10) {
+        const scenario = scenarios[currentTurn - 1];
+        document.getElementById('newsTimeLabel').innerText = scenario.time;
+        document.getElementById('newsHeadline').innerText = scenario.headline;
+        document.getElementById('newsDescription').innerText = scenario.description;
+      }
+    }
+
+    // --- SVG를 이용한 수려한 도넛 차트 직접 그리기 (외부 라이브러리 차단 대비) ---
+    function drawDonutChart() {
+      const svg = document.getElementById('donutSvg');
+      svg.innerHTML = ''; // 초기화
+
+      const allocations = [
+        { name: 'stock', value: currentAllocations.stock, color: '#10B981' },
+        { name: 'bond', value: currentAllocations.bond, color: '#8B5CF6' },
+        { name: 'usd', value: currentAllocations.usd, color: '#F59E0B' },
+        { name: 'deposit', value: currentAllocations.deposit, color: '#3B82F6' }
+      ];
+
+      // 필터링: 0%인 자산은 제외
+      const activeAllocations = allocations.filter(a => a.value > 0);
+      
+      let cumulativePercent = 0;
+      const radius = 35; // 원 반경
+      const circumference = 2 * Math.PI * radius; // 약 219.91
+
+      activeAllocations.forEach(alloc => {
+        const percent = alloc.value;
+        const dashArray = `${(percent / 100) * circumference} ${circumference}`;
+        // 오프셋 계산: 누적 비율만큼 회전시킴
+        const dashOffset = circumference - ((cumulativePercent / 100) * circumference);
+
+        // SVG circle 세그먼트 생성
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', '50');
+        circle.setAttribute('cy', '50');
+        circle.setAttribute('r', radius.toString());
+        circle.setAttribute('fill', 'transparent');
+        circle.setAttribute('stroke', alloc.color);
+        circle.setAttribute('stroke-width', '16');
+        circle.setAttribute('stroke-dasharray', dashArray);
+        circle.setAttribute('stroke-dashoffset', dashOffset.toString());
+        circle.setAttribute('class', 'transition-all duration-300 hover:opacity-90 cursor-pointer');
+        
+        svg.appendChild(circle);
+        cumulativePercent += percent;
+      });
+
+      // 만약 아무 자산도 설정되지 않았다면 회색 배경 원 추가
+      if (activeAllocations.length === 0) {
+        const bgCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        bgCircle.setAttribute('cx', '50');
+        bgCircle.setAttribute('cy', '50');
+        bgCircle.setAttribute('r', radius.toString());
+        bgCircle.setAttribute('fill', 'transparent');
+        bgCircle.setAttribute('stroke', '#E5E7EB');
+        bgCircle.setAttribute('stroke-width', '14');
+        svg.appendChild(bgCircle);
+      }
+    }
+
+    // --- 턴 제출 및 정산 처리 ---
+    function submitPortfolio() {
+      // 1. 합계가 100%인지 재점검
+      const totalAlloc = currentAllocations.stock + currentAllocations.bond + currentAllocations.usd + currentAllocations.deposit;
+      if (totalAlloc !== 100) {
+        alert("자산 포트폴리오의 비중 합계를 100%로 설정한 후 진행해주세요.");
+        return;
+      }
+
+      // 2. 현재 턴의 뉴스 시나리오 불러오기
+      const scenario = scenarios[currentTurn - 1];
+      const previousTotalAsset = Object.values(assetValues).reduce((a, b) => a + b, 0) + cash;
+
+      // 3. 사용자의 설정 비중에 맞춰 전체 자산을 재분배 (리밸런싱)
+      // 현 턴을 종료할 때의 총 자산을 설정 비율대로 나누어 놓은 뒤 변동률을 적용
+      const rebals = {
+        stock: previousTotalAsset * (currentAllocations.stock / 100),
+        bond: previousTotalAsset * (currentAllocations.bond / 100),
+        usd: previousTotalAsset * (currentAllocations.usd / 100),
+        deposit: previousTotalAsset * (currentAllocations.deposit / 100)
+      };
+
+      // 4. 각 자산 변동율 적용
+      let newValues = {};
+      let totalChangeValue = 0;
+      let modalHtml = '';
+
+      const assets = [
+        { name: 'stock', title: '국내 주식', colorClass: 'text-emerald-500', icon: '📈' },
+        { name: 'bond', title: '국채 (채권)', colorClass: 'text-purple-500', icon: '💼' },
+        { name: 'usd', title: '달러 (외환)', colorClass: 'text-amber-500', icon: '💵' },
+        { name: 'deposit', title: '정기 예금', colorClass: 'text-blue-500', icon: '🏦' }
+      ];
+
+      assets.forEach(asset => {
+        const rate = scenario.yields[asset.name]; // 턴 변동률
+        const beforeVal = rebals[asset.name];
+        const afterVal = beforeVal * (1 + rate / 100);
+        newValues[asset.name] = Math.round(afterVal);
+        
+        // 자산군 고유 시세 지수 업데이트
+        assetPrices[asset.name] = assetPrices[asset.name] * (1 + rate / 100);
+        
+        const changeMoney = Math.round(afterVal - beforeVal);
+        totalChangeValue += changeMoney;
+
+        // 누적 연도 계산용 통계 적립
+        assetYieldsSums[asset.name] += rate;
+
+        // 개별 결과 UI 템플릿 생성
+        if (currentAllocations[asset.name] > 0) {
+          const isUp = rate >= 0;
+          modalHtml += `
+            <div class="flex items-center justify-between p-3.5 bg-gray-50 dark:bg-gray-800/50 rounded-xl">
+              <div class="flex items-center space-x-2">
+                <span class="text-lg">${asset.icon}</span>
+                <div>
+                  <div class="text-xs font-bold text-gray-500 dark:text-gray-400">${asset.title} (배분율 ${currentAllocations[asset.name]}%)</div>
+                  <div class="text-sm font-extrabold text-gray-900 dark:text-white">${formatKRW(Math.round(beforeVal))}원 ➔ ${formatKRW(Math.round(afterVal))}원</div>
+                </div>
+              </div>
+              <div class="text-right">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${isUp ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-400' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-400'}">
+                  ${isUp ? '▲' : '▼'} ${Math.abs(rate).toFixed(1)}%
+                </span>
+                <div class="text-[10px] font-bold ${isUp ? 'text-emerald-500' : 'text-rose-500'} mt-1">
+                  ${isUp ? '+' : ''}${formatKRW(changeMoney)}원
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          // 투자 비중이 0%인 경우
+          modalHtml += `
+            <div class="flex items-center justify-between p-3.5 bg-gray-50 dark:bg-gray-800/30 rounded-xl opacity-60">
+              <div class="flex items-center space-x-2">
+                <span class="text-lg">${asset.icon}</span>
+                <div>
+                  <div class="text-xs font-bold text-gray-400">${asset.title} (미보유)</div>
+                  <div class="text-xs text-gray-500">투자하지 않음</div>
+                </div>
+              </div>
+              <div class="text-right text-xs text-gray-400">
+                수익률 ${rate >= 0 ? '+' : ''}${rate.toFixed(1)}% 미반영
+              </div>
+            </div>
+          `;
+        }
+      });
+
+      // 실제 값 반영
+      assetValues = newValues;
+      const newTotalAsset = Object.values(assetValues).reduce((a, b) => a + b, 0) + cash;
+      yieldCounts++;
+
+      // 5. 턴 정산 결과 모달 데이터 갱신
+      document.getElementById('resultModalTitle').innerText = `${scenario.time} (${currentTurn}턴) 정산 리포트`;
+      
+      const turnProfitVal = document.getElementById('turnProfitValue');
+      const turnProfitRate = document.getElementById('turnProfitRate');
+
+      const netTurnProfit = newTotalAsset - previousTotalAsset;
+      const netTurnRate = (netTurnProfit / previousTotalAsset) * 100;
+
+      turnProfitVal.innerText = `${netTurnProfit >= 0 ? '+' : ''}${formatKRW(netTurnProfit)}원`;
+      turnProfitRate.innerText = `${netTurnRate >= 0 ? '+' : ''}${netTurnRate.toFixed(2)}%`;
+
+      if (netTurnProfit > 0) {
+        turnProfitVal.className = "text-lg font-black text-emerald-500";
+        turnProfitRate.className = "text-lg font-black text-emerald-500";
+      } else if (netTurnProfit < 0) {
+        turnProfitVal.className = "text-lg font-black text-rose-500";
+        turnProfitRate.className = "text-lg font-black text-rose-500";
+      } else {
+        turnProfitVal.className = "text-lg font-black text-gray-500";
+        turnProfitRate.className = "text-lg font-black text-gray-500";
+      }
+
+      // 개별 자산 성적표
+      document.getElementById('assetChangeContainer').innerHTML = modalHtml;
+
+      // 교육 힌트 & 왜 올랐을까요 해설 카드
+      let eduHtml = '';
+      assets.forEach(asset => {
+        eduHtml += `
+          <div class="mb-3">
+            <span class="font-bold ${asset.colorClass} text-xs block mb-0.5">● ${asset.title} : ${scenario.yields[asset.name] >= 0 ? '상승' : '하락'} (${scenario.yields[asset.name]}%)</span>
+            <p class="text-xs text-gray-600 dark:text-gray-300 font-medium leading-relaxed pl-3.5 border-l border-gray-200 dark:border-gray-800">${scenario.why[asset.name]}</p>
+          </div>
+        `;
+      });
+      document.getElementById('educationContent').innerHTML = eduHtml;
+
+      // 히스토리 기록 추가
+      history.push({
+        turn: currentTurn,
+        totalAsset: newTotalAsset,
+        assets: { ...assetValues },
+        allocations: { ...currentAllocations }
+      });
+
+      // 6. 결과 모달 열기
+      openResultModal();
+
+      // 7. 대시보드 데이터 우선 갱신
+      updateDashboardUI();
+    }
+
+    // 턴 결과 모달 닫기 및 다음 턴 세팅
+    function closeResultModal() {
+      const modal = document.getElementById('resultModal');
+      const modalContent = document.getElementById('resultModalContent');
+
+      modalContent.classList.remove('scale-100', 'opacity-100');
+      modalContent.classList.add('scale-95', 'opacity-0');
+      
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        
+        // 다음 턴 체크
+        if (currentTurn < 10) {
+          currentTurn++;
+          updateDashboardUI();
+          // 다음 턴용 슬라이더 및 도넛 갱신
+          validateAllocations();
+          drawDonutChart();
+        } else {
+          // 10턴 완료 - 최종 보고서 팝업
+          showFinalReport();
+        }
+      }, 200);
+    }
+
+    function openResultModal() {
+      const modal = document.getElementById('resultModal');
+      const modalContent = document.getElementById('resultModalContent');
+
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modalContent.classList.remove('scale-95', 'opacity-0');
+        modalContent.classList.add('scale-100', 'opacity-100');
+      }, 50);
+    }
+
+    // --- 도움말 및 개별 시나리오 힌트 팝업 ---
+    function showScenarioHint() {
+      if (currentTurn <= 10) {
+        const scenario = scenarios[currentTurn - 1];
+        document.getElementById('scenarioHintText').innerText = scenario.hint;
+        document.getElementById('scenarioHintModal').classList.remove('hidden');
+      }
+    }
+
+    function closeScenarioHint() {
+      document.getElementById('scenarioHintModal').classList.add('hidden');
+    }
+
+    function openGlossaryModal() {
+      document.getElementById('glossaryModal').classList.remove('hidden');
+    }
+
+    function closeGlossaryModal() {
+      document.getElementById('glossaryModal').classList.add('hidden');
+    }
+
+    // --- 최종 보고서 (게임 끝) 생성 로직 ---
+    function showFinalReport() {
+      const modal = document.getElementById('finalReportModal');
+      const modalContent = document.getElementById('finalReportModalContent');
+
+      const finalAsset = Object.values(assetValues).reduce((a, b) => a + b, 0) + cash;
+      const profitRate = ((finalAsset - INITIAL_MONEY) / INITIAL_MONEY) * 100;
+
+      // 1. 값 갱신
+      document.getElementById('finalAssetVal').innerText = `${formatKRW(finalAsset)}원`;
+      
+      const finalProfitRateEl = document.getElementById('finalProfitRate');
+      finalProfitRateEl.innerText = `${profitRate >= 0 ? '+' : ''}${profitRate.toFixed(2)}%`;
+      if (profitRate > 0) {
+        finalProfitRateEl.className = "text-xl font-extrabold text-emerald-500";
+      } else if (profitRate < 0) {
+        finalProfitRateEl.className = "text-xl font-extrabold text-rose-500";
+      } else {
+        finalProfitRateEl.className = "text-xl font-extrabold text-gray-500";
+      }
+
+      // 2. 이해도 등급 부여 (S ~ D)
+      let grade = 'D';
+      let gradeColor = 'text-gray-500';
+      if (profitRate >= 30.0) {
+        grade = 'S';
+        gradeColor = 'text-emerald-500';
+      } else if (profitRate >= 15.0) {
+        grade = 'A';
+        gradeColor = 'text-indigo-500';
+      } else if (profitRate >= 5.0) {
+        grade = 'B';
+        gradeColor = 'text-blue-500';
+      } else if (profitRate >= -5.0) {
+        grade = 'C';
+        gradeColor = 'text-amber-500';
+      } else {
+        grade = 'D';
+        gradeColor = 'text-rose-500';
+      }
+      const gradeEl = document.getElementById('finalGrade');
+      gradeEl.innerText = `${grade} 등급`;
+      gradeEl.className = `text-xl font-black ${gradeColor}`;
+
+      // 3. 평균 투자 성향 분석
+      // 전 회차(10턴)에 지정했던 비중들의 합을 내서 평균 비중 산출
+      let totalWeights = { stock: 0, bond: 0, usd: 0, deposit: 0 };
+      // turn 1 ~ 10까지의 allocations 수집
+      const validHistory = history.filter(h => h.turn > 0);
+      validHistory.forEach(h => {
+        totalWeights.stock += h.allocations.stock;
+        totalWeights.bond += h.allocations.bond;
+        totalWeights.usd += h.allocations.usd;
+        totalWeights.deposit += h.allocations.deposit;
+      });
+
+      const avgStock = totalWeights.stock / 10;
+      const avgBond = totalWeights.bond / 10;
+      const avgUsd = totalWeights.usd / 10;
+      const avgDeposit = totalWeights.deposit / 10;
+
+      let investorType = "중립적 자산 배분가";
+      let investorDesc = "각 자산군의 위험과 수익 모델을 적절하게 분산하여 대처했습니다. 시장 위기가 닥쳤을 때도 포트폴리오의 안정성이 유지되었습니다.";
+
+      // 조건 분기
+      if (avgStock >= 60.0) {
+        investorType = "🔥 적극 투자 공세형 (하이리스크 추구)";
+        investorDesc = "포트폴리오의 절반 이상을 국내 주식에 할당하는 적극적인 공세를 펼쳤습니다. 기술 산업 호황(3턴)이나 금리 인하(6턴)에는 자산이 폭증했겠지만, 금리 인상이나 금융 위기 국면(2, 4, 5턴)에는 손실 방어가 다소 어려웠을 수 있습니다. 경기 변동의 변동성을 즐기는 스타일입니다.";
+      } else if (avgDeposit >= 60.0) {
+        investorType = "🛡️ 절대 안전 보수형 (원금 수호자)";
+        investorDesc = "원금 손실 리스크가 극히 적은 정기 예금에 극도로 높은 비중을 할당했습니다. 인플레이션 쇼크나 신용 불안 등 금융 위기 국면(4, 5턴)에는 최고의 안정성을 자랑했으나, 반도체 호황이나 금리 인하에 따른 주식/채권 급등 랠리(3, 6턴)에서는 자산 증대 속도가 다소 제한적이었을 것입니다.";
+      } else if (avgUsd >= 50.0) {
+        investorType = "💵 달러 외환 전문가 (글로벌 리스크 헤저)";
+        investorDesc = "기축 통화인 달러 자산에 절반에 가까운 비중을 투입했습니다. 지정학적 위기나 금융 패닉(4, 5, 9턴) 시 달러 환율 폭등 효과를 톡톡히 누리며 환차익을 극대화했을 것입니다. 세계 정세의 불안정성과 리스크 오프 상황에 아주 강인하게 대처하는 눈을 가졌습니다.";
+      } else if (avgBond >= 50.0) {
+        investorType = "🏛️ 국채/채권 전략가 (금리 분석 마스터)";
+        investorDesc = "금리 변동성에 직접적인 혜택을 받는 국채를 선호한 전략가입니다. 특히 한국은행의 기준금리 빅컷(6턴) 때 채권 가치 7% 상승 랠리를 극대화하는 성취를 얻었을 것입니다. 금리와 채권 가치의 반비례 원리를 가장 확실하게 이해하고 실전에 적용한 투자자입니다.";
+      } else if (avgStock >= 20.0 && avgBond >= 20.0 && avgDeposit >= 20.0) {
+        investorType = "⚖️ 올웨더 자산 배분가 (시장 균형 수호자)";
+        investorDesc = "주식, 채권, 예금, 달러 등 성향이 서로 상극인 자산들을 골고루 배분하여 전천후(All-Weather) 포트폴리오를 유지했습니다. 거시경제의 어떤 풍파(금리 인상, 원자재 쇼크 등)에도 무너지지 않는 포트폴리오 회복탄력성을 지녔으며, 기관투자자들이 가장 선호하는 정석적인 투자 방법론입니다.";
+      }
+
+      document.getElementById('investorTypeTitle').innerText = investorType;
+      document.getElementById('investorTypeDesc').innerText = investorDesc;
+
+      // 4. 자산 성장 추이 그래프 그리기 (HTML5 Canvas)
+      drawGrowthChart(validHistory);
+
+      // 5. 복사용 리포트 텍스트 생성
+      generateTextReport(profitRate, grade, investorType, avgStock, avgBond, avgUsd, avgDeposit);
+
+      // 모달 표시
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modalContent.classList.remove('scale-95', 'opacity-0');
+        modalContent.classList.add('scale-100', 'opacity-100');
+      }, 50);
+    }
+
+    // 최종 보고서 모달만 닫기
+    function closeFinalReportModal() {
+      const modal = document.getElementById('finalReportModal');
+      const modalContent = document.getElementById('finalReportModalContent');
+      modalContent.classList.remove('scale-100', 'opacity-100');
+      modalContent.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 200);
+    }
+
+    // --- HTML5 Canvas 꺾은선 그래프 그리기 ---
+    function drawGrowthChart(validHistory) {
+      const canvas = document.getElementById('growthChartCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // 캔버스 크기 가져오기
+      const width = canvas.width;
+      const height = canvas.height;
+
+      // 클리어
+      ctx.clearRect(0, 0, width, height);
+
+      // 테마에 따른 선 색상 설정
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? '#374151' : '#E5E7EB';
+      const textColor = isDark ? '#9CA3AF' : '#6B7280';
+      const lineColor = isDark ? '#6366F1' : '#4F46E5';
+
+      // 10턴(0턴 포함 11개 지점) 데이터 포인트 수집
+      const dataPoints = history.map(h => h.totalAsset / 10000); // 만 원 단위로 환산
+
+      // 최소, 최대값 검색
+      const maxVal = Math.max(...dataPoints, 1000) * 1.05; // 여유공간 5%
+      const minVal = Math.min(...dataPoints, 1000) * 0.95;
+
+      const paddingLeft = 40;
+      const paddingRight = 10;
+      const paddingTop = 15;
+      const paddingBottom = 20;
+
+      const graphWidth = width - paddingLeft - paddingRight;
+      const graphHeight = height - paddingTop - paddingBottom;
+
+      // 1) 그리드 및 Y축 텍스트 렌더링
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 0.5;
+      ctx.fillStyle = textColor;
+      ctx.font = '9px Outfit, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+
+      const yGridLines = 4;
+      for (let i = 0; i <= yGridLines; i++) {
+        const ratio = i / yGridLines;
+        const val = minVal + ratio * (maxVal - minVal);
+        const y = height - paddingBottom - ratio * graphHeight;
+        
+        // 선 그리기
+        ctx.beginPath();
+        ctx.moveTo(paddingLeft, y);
+        ctx.lineTo(width - paddingRight, y);
+        ctx.stroke();
+
+        // 텍스트 출력
+        ctx.fillText(Math.round(val), paddingLeft - 6, y);
+      }
+
+      // X축 눈금선 및 텍스트 렌더링
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const xPointsCount = dataPoints.length; // 11
+      const points = [];
+
+      for (let i = 0; i < xPointsCount; i++) {
+        const x = paddingLeft + (i / (xPointsCount - 1)) * graphWidth;
+        const y = height - paddingBottom - ((dataPoints[i] - minVal) / (maxVal - minVal)) * graphHeight;
+        points.push({ x, y });
+
+        // 격자 그리드 세로선 (일부 생략 또는 옅게)
+        if (i % 2 === 0) {
+          ctx.beginPath();
+          ctx.moveTo(x, paddingTop);
+          ctx.lineTo(x, height - paddingBottom);
+          ctx.stroke();
+
+          // X축 라벨 (0T, 2T, 4T, 6T, 8T, 10T)
+          ctx.fillText(`${i}T`, x, height - paddingBottom + 5);
+        }
+      }
+
+      // 2) 꺾은선 선 그리기
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i++) {
+        ctx.lineTo(points[i].x, points[i].y);
+      }
+      ctx.stroke();
+
+      // 3) 그라데이션 채우기 (선의 하단 영역)
+      const grad = ctx.createLinearGradient(0, paddingTop, 0, height - paddingBottom);
+      if (isDark) {
+        grad.addColorStop(0, 'rgba(99, 102, 241, 0.4)');
+        grad.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
+      } else {
+        grad.addColorStop(0, 'rgba(79, 70, 229, 0.25)');
+        grad.addColorStop(1, 'rgba(79, 70, 229, 0.0)');
+      }
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, height - paddingBottom);
+      for (let i = 0; i < points.length; i++) {
+        ctx.lineTo(points[i].x, points[i].y);
+      }
+      ctx.lineTo(points[points.length - 1].x, height - paddingBottom);
+      ctx.closePath();
+      ctx.fill();
+
+      // 4) 각 포인트에 미세 점 찍기
+      ctx.fillStyle = lineColor;
+      points.forEach((p, idx) => {
+        if (idx === 0 || idx === points.length - 1 || idx % 2 === 0) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 3.5, 0, 2 * Math.PI);
+          ctx.fill();
+          
+          // 포인트 바깥 테두리
+          ctx.strokeStyle = isDark ? '#111827' : '#FFFFFF';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      });
+    }
+
+    // --- 리포트 텍스트 생성 ---
+    function generateTextReport(profitRate, grade, investorType, avgStock, avgBond, avgUsd, avgDeposit) {
+      const finalAsset = Object.values(assetValues).reduce((a, b) => a + b, 0) + cash;
+      const text = `====================================
+[Asset Odyssey 자본시장 교육 리포트]
+====================================
+■ 시뮬레이션 최종 일자: 2028년 2분기 (총 10턴 마감)
+■ 최종 자산 평가액: ${formatKRW(finalAsset)} 원
+■ 누적 종합 수익률: ${profitRate >= 0 ? '+' : ''}${profitRate.toFixed(2)} %
+■ 자본시장 이해도 등급: ${grade} 등급
+■ 투자 성향 분석 판정: ${investorType}
+
+[분기별 자산 평균 배분 비중]
+- 국내 주식 : ${avgStock.toFixed(1)}%
+- 국채 (채권) : ${avgBond.toFixed(1)}%
+- 달러 (외환) : ${avgUsd.toFixed(1)}%
+- 정기 예금 : ${avgDeposit.toFixed(1)}%
+
+[자본시장 4대 요소 상관관계 학습 요약]
+1. 기준금리가 급등하면, 조달 비용 상승으로 주가엔 하락 압력이 가며, 채권 가격은 '반비례'하여 대폭락합니다. 반면 예금은 이율이 늘어납니다.
+2. 지정학적 리스크나 글로벌 위기가 닥치면, 투자자들은 위험 자산(주식)을 팔고 안전 자산인 '달러(외환)' 및 '국채'로 피신합니다. (달러 환율 폭증 요인)
+3. 수출 호황 및 무역 흑자가 장기화되면, 국내로 대량 유입된 달러 공급 때문에 달러 환율은 떨어지나 원화 및 기업 가치 향상으로 주식은 오릅니다.
+4. 기준금리가 파격 인하(빅컷)되면 시중에 자금 공급이 늘어나 주식과 채권 가격이 동시 급등합니다.
+
+본 시뮬레이션 보고서는 자본시장 4대 지표의 유기적 상관관계를 이해하기 위해 제작되었습니다.
+====================================`;
+
+      document.getElementById('reportTextarea').value = text;
+    }
+
+    // 리포트 텍스트 복사
+    function copyReportText() {
+      const textarea = document.getElementById('reportTextarea');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999); // 모바일 완벽 대응
+
+      try {
+        navigator.clipboard.writeText(textarea.value).then(() => {
+          alert("리포트 텍스트가 클립보드에 복사되었습니다! 한글/워드 등 과제 제출 창에 붙여넣기 해보세요.");
+        });
+      } catch (err) {
+        // 백업용 클립보드 복사 실행
+        document.execCommand('copy');
+        alert("리포트 텍스트가 클립보드에 복사되었습니다!");
+      }
+    }
+
+    // 리포트 파일로 다운로드
+    function downloadReportText() {
+      const text = document.getElementById('reportTextarea').value;
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Asset_Odyssey_Report_Grade_${currentTurn}T.txt`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    // 게임 재시작
+    function restartGame() {
+      currentTurn = 1;
+      cash = 0;
+      assetValues = {
+        stock: 2500000,
+        bond: 2500000,
+        usd: 2500000,
+        deposit: 2500000
+      };
+      currentAllocations = {
+        stock: 25,
+        bond: 25,
+        usd: 25,
+        deposit: 25
+      };
+      
+      assetPrices = {
+        stock: 100,
+        bond: 100,
+        usd: 100,
+        deposit: 100
+      };
+      
+      history = [
+        {
+          turn: 0,
+          totalAsset: INITIAL_MONEY,
+          assets: { stock: 2500000, bond: 2500000, usd: 2500000, deposit: 2500000 },
+          allocations: { stock: 25, bond: 25, usd: 25, deposit: 25 }
+        }
+      ];
+
+      assetYieldsSums = { stock: 0, bond: 0, usd: 0, deposit: 0 };
+      yieldCounts = 0;
+
+      // 슬라이더 바 리셋
+      const assets = ['stock', 'bond', 'usd', 'deposit'];
+      assets.forEach(asset => {
+        const slider = document.getElementById(`slider${capitalize(asset)}`);
+        slider.value = 25;
+        document.getElementById(`label${capitalize(asset)}`).innerText = "25%";
+        document.getElementById(`legend${capitalize(asset)}`).innerText = "25%";
+      });
+
+      // 대시보드 리셋
+      updateDashboardUI();
+      validateAllocations();
+      drawDonutChart();
+
+      // 모달 닫기
+      closeFinalReportModal();
+    }
+
+    // --- 헬퍼 유틸리티 함수들 ---
+    function formatKRW(val) {
+      return Math.round(val).toLocaleString('ko-KR');
+    }
+
+    function capitalize(str) {
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+  </script>
+</body>
+</html>
